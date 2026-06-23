@@ -22,6 +22,13 @@ Set up a pipeline: **local prototype → GitHub → GitHub Pages** with automati
 4. Provide double-click `.command` files to start/stop the sync
 5. Verify end-to-end: file change → auto commit → auto push → Pages deploy
 
+ ### Requirements
+ 
+ - **macOS**: FSEvents + LaunchAgent（仅 macOS）
+ - **[fswatch](https://github.com/emcrisostomo/fswatch)**: `brew install fswatch`
+ - **GitHub account**: SSH key 已配置
+ - **项目位置**: 不要放在 `~/Documents/`、`~/Desktop/`、`~/Downloads/` 等 TCC 隐私保护目录下，否则 LaunchAgent 会因权限被拒无法读写文件。推荐 `~/projects/`。
+ 
 ### Architecture
 
 ```
@@ -171,6 +178,41 @@ Key configuration (inside autosync.sh):
 If running from a sandboxed environment (Codex), `launchctl load` will fail with "Input/output error".
 The user must run `autosync-start.command` from a real Terminal (Finder double-click works).
 
+ ### LaunchAgent 持续崩溃（exit 78/126）
+ 
+ LaunchAgent 启动后立即退出，状态码 78（EX_CONFIG）或 126 通常是 **macOS TCC（隐私权限）** 导致的。
+ 
+ **根因**：macOS 的 LaunchAgent 进程没有完整的文件访问权限。如果项目位于 TCC 保护的目录下（`~/Documents/`、`~/Desktop/`、`~/Downloads/`、`~/Library/` 等），LaunchAgent 直接读写文件会返回 `Operation not permitted`。
+ 
+ **解决方案**：
+ 1. 将项目移动到非 TCC 保护目录（推荐 `~/projects/`）：
+    ```bash
+    mkdir -p ~/projects
+    mv /path/to/your-project ~/projects/
+    ```
+ 2. 如需要在 Finder 或 Codex 中原路径访问，可创建 symlink：
+    ```bash
+    ln -s ~/projects/your-project /path/to/original/location
+    ```
+ 3. 重新安装 LaunchAgent：
+    ```bash
+    cd ~/projects/your-project && ./autosync.sh install-agent
+    ```
+ 4. 验证运行状态：
+    ```bash
+    launchctl print gui/$(id -u)/com.observability.autosync | grep -E "state|program"
+    ```
+    正常状态应显示 `state = running`。
+ 
+ **注意**：plist 中的 `ProgramArguments` 必须使用 `/bin/bash` 显式调用脚本，否则也会触发 TCC 权限不足：
+ ```xml
+ <array>
+     <string>/bin/bash</string>
+     <string>${PROJECT_DIR}/autosync.sh</string>
+     <string>launchd</string>
+ </array>
+ ```
+ 
 ### fswatch not installed
 ```bash
 brew install fswatch
