@@ -1,0 +1,3 @@
+#!/bin/bash
+# auto push on any manual commit
+git push origin main 2>/dev/null || true

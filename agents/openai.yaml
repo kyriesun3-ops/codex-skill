@@ -1,0 +1,4 @@
+interface:
+  display_name: "原型自动同步 GitHub"
+  short_description: "将本地原型自动同步到 GitHub Pages，文件变更即时触发"
+  default_prompt: "Use $prototype-auto-sync to set up automatic GitHub sync and public Pages preview for this prototype project."
